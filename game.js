@@ -81,10 +81,11 @@
       });
     }
 
-    const gapLeft = Math.random() * (WIDTH - SAFETY_WIDTH);
+    const wallWidth = images.kabe.naturalWidth;
+    const gapLeft = Math.random() * Math.min(WIDTH - SAFETY_WIDTH, wallWidth);
     const gapRight = gapLeft + SAFETY_WIDTH;
-    if (gapLeft > 0) walls.push({ x: 0, y: HEIGHT * 2, width: gapLeft });
-    if (gapRight < WIDTH) walls.push({ x: gapRight, y: HEIGHT * 2, width: WIDTH - gapRight });
+    walls.push({ x: gapLeft - wallWidth, y: HEIGHT * 2 });
+    walls.push({ x: gapRight, y: HEIGHT * 2 });
   }
 
   function gameOver() {
@@ -157,11 +158,12 @@
     }
 
     for (const wall of walls) {
+      if (wall.y < HEIGHT / 2) continue;
       if (rectsIntersect(player, {
         left: wall.x,
-        right: wall.x + wall.width,
-        top: wall.y - 64,
-        bottom: wall.y + 64
+        right: wall.x + images.kabe.naturalWidth,
+        top: wall.y - images.kabe.naturalHeight / 2,
+        bottom: wall.y + images.kabe.naturalHeight / 2
       })) return true;
     }
     return false;
@@ -181,7 +183,7 @@
     drawBackground();
 
     for (const wall of walls) {
-      context.drawImage(images.kabe, wall.x, wall.y - 64, wall.width, 128);
+      context.drawImage(images.kabe, wall.x, wall.y - images.kabe.naturalHeight / 2);
     }
     for (const enemy of enemies) {
       context.drawImage(images.toge, enemy.x - 32, enemy.y - 32, 64, 64);
