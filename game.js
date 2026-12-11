@@ -119,12 +119,14 @@
         beginScroll();
       }
     } else if (state === "scrolling") {
+      const previousProgress = scrollElapsed / SCROLL_TIME;
       scrollElapsed += dt;
       const progress = Math.min(scrollElapsed / SCROLL_TIME, 1);
+      const scrollDistance = HEIGHT * (progress - previousProgress);
       playerY = HEIGHT - PLAYER_HEIGHT / 2 - (HEIGHT - PLAYER_HEIGHT) * progress;
       backgroundOffset = HEIGHT * progress;
-      for (const enemy of enemies) enemy.y -= HEIGHT * dt / SCROLL_TIME;
-      for (const wall of walls) wall.y -= HEIGHT * dt / SCROLL_TIME;
+      for (const enemy of enemies) enemy.y -= scrollDistance;
+      for (const wall of walls) wall.y -= scrollDistance;
 
       if (progress === 1) {
         enemies = enemies.filter((enemy) => enemy.y > -32);
@@ -159,7 +161,13 @@
 
     for (const wall of walls) {
       if (wall.y < HEIGHT / 2) continue;
-      if (rectsIntersect(player, {
+      const wallPlayer = {
+        left: playerX - PLAYER_WIDTH * 0.3,
+        right: playerX + PLAYER_WIDTH * 0.3,
+        top: playerY - PLAYER_HEIGHT * 0.3,
+        bottom: playerY + PLAYER_HEIGHT * 0.3
+      };
+      if (rectsIntersect(wallPlayer, {
         left: wall.x,
         right: wall.x + images.kabe.naturalWidth,
         top: wall.y - images.kabe.naturalHeight / 2,
