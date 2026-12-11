@@ -9,6 +9,7 @@
   const DROP_TIME = 1;
   const SCROLL_TIME = 1.5;
   const SAFETY_WIDTH = 192;
+  const WALL_SCALE = 2;
   const DEATH_ANIMATION_TIME = 1.5;
   const canvas = document.getElementById("game");
   const context = canvas.getContext("2d");
@@ -81,7 +82,7 @@
       });
     }
 
-    const wallWidth = images.kabe.naturalWidth;
+    const wallWidth = images.kabe.naturalWidth * WALL_SCALE;
     const gapLeft = Math.random() * Math.min(WIDTH - SAFETY_WIDTH, wallWidth);
     const gapRight = gapLeft + SAFETY_WIDTH;
     walls.push({ x: gapLeft - wallWidth, y: HEIGHT * 2 });
@@ -169,9 +170,9 @@
       };
       if (rectsIntersect(wallPlayer, {
         left: wall.x,
-        right: wall.x + images.kabe.naturalWidth,
-        top: wall.y - images.kabe.naturalHeight / 2,
-        bottom: wall.y + images.kabe.naturalHeight / 2
+        right: wall.x + images.kabe.naturalWidth * WALL_SCALE,
+        top: wall.y - images.kabe.naturalHeight * WALL_SCALE / 2,
+        bottom: wall.y + images.kabe.naturalHeight * WALL_SCALE / 2
       })) return true;
     }
     return false;
@@ -191,7 +192,13 @@
     drawBackground();
 
     for (const wall of walls) {
-      context.drawImage(images.kabe, wall.x, wall.y - images.kabe.naturalHeight / 2);
+      context.drawImage(
+        images.kabe,
+        wall.x,
+        wall.y - images.kabe.naturalHeight * WALL_SCALE / 2,
+        images.kabe.naturalWidth * WALL_SCALE,
+        images.kabe.naturalHeight * WALL_SCALE
+      );
     }
     for (const enemy of enemies) {
       context.drawImage(images.toge, enemy.x - 32, enemy.y - 32, 64, 64);
