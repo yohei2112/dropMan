@@ -9,6 +9,7 @@
   const DROP_TIME = 1;
   const SCROLL_TIME = 1.5;
   const SAFETY_WIDTH = 192;
+  const DEATH_ANIMATION_TIME = 1.5;
   const canvas = document.getElementById("game");
   const context = canvas.getContext("2d");
   const images = {};
@@ -32,6 +33,7 @@
   let highScore = Number(localStorage.getItem("dropManHighScore") || 0);
   let lastFrame = 0;
   let deathElapsed = 0;
+  let deathParticles = [];
   let backgroundOffset = 0;
   let enemies = [];
   let walls = [];
@@ -60,6 +62,7 @@
     scrollElapsed = 0;
     backgroundOffset = 0;
     deathElapsed = 0;
+    deathParticles = [];
     score = 0;
     enemies = [];
     walls = [];
@@ -78,15 +81,25 @@
       });
     }
 
-    const wallX = Math.random() * (WIDTH * 0.5) - SAFETY_WIDTH - WIDTH * 0.1;
-    walls.push({ x: wallX, y: HEIGHT * 2 });
-    walls.push({ x: wallX + WIDTH + SAFETY_WIDTH, y: HEIGHT * 2 });
+    const gapLeft = Math.random() * (WIDTH - SAFETY_WIDTH);
+    const gapRight = gapLeft + SAFETY_WIDTH;
+    if (gapLeft > 0) walls.push({ x: 0, y: HEIGHT * 2, width: gapLeft });
+    if (gapRight < WIDTH) walls.push({ x: gapRight, y: HEIGHT * 2, width: WIDTH - gapRight });
   }
 
   function gameOver() {
     if (state !== "playing") return;
     state = "gameover";
     deathElapsed = 0;
+    deathParticles = Array.from({ length: 24 }, (_, index) => {
+      const layer = Math.floor(index / 8) + 1;
+      const angle = (index % 8) * Math.PI / 4;
+      const distance = PLAYER_WIDTH * 2 * layer;
+      return {
+        x: Math.cos(angle) * distance,
+        y: Math.sin(angle) * distance
+      };
+    });
     highScore = Math.max(highScore, score);
     localStorage.setItem("dropManHighScore", String(highScore));
   }
@@ -144,10 +157,9 @@
     }
 
     for (const wall of walls) {
-      if (Math.abs(wall.y - HEIGHT) > 0.5) continue;
       if (rectsIntersect(player, {
-        left: wall.x + PLAYER_WIDTH * 0.1,
-        right: wall.x + WIDTH - PLAYER_WIDTH * 0.1,
+        left: wall.x,
+        right: wall.x + wall.width,
         top: wall.y - 64,
         bottom: wall.y + 64
       })) return true;
@@ -169,14 +181,18 @@
     drawBackground();
 
     for (const wall of walls) {
-      context.drawImage(images.kabe, wall.x, wall.y - 64, WIDTH, 128);
+      context.drawImage(images.kabe, wall.x, wall.y - 64, wall.width, 128);
     }
     for (const enemy of enemies) {
       context.drawImage(images.toge, enemy.x - 32, enemy.y - 32, 64, 64);
     }
 
-    if (state !== "gameover" || deathElapsed < 0.15) {
+    if (state !== "gameover") {
       context.drawImage(images.character, playerX - PLAYER_WIDTH / 2, playerY - PLAYER_HEIGHT / 2, PLAYER_WIDTH, PLAYER_HEIGHT);
+    }
+
+    if (state === "gameover" && deathElapsed < DEATH_ANIMATION_TIME) {
+      drawDeathAnimation();
     }
 
     if (state === "title") {
@@ -188,13 +204,30 @@
       context.textAlign = "right";
       context.fillText(`stage:${String(score).padStart(2, "0")}`, WIDTH - 20, 42);
     } else if (state === "gameover") {
-      context.fillStyle = "rgba(0, 0, 0, 0.6)";
-      context.fillRect(0, 0, WIDTH, HEIGHT);
-      drawCenteredText(`GAME OVER`, HEIGHT * 0.42, 42);
-      drawCenteredText(`SCORE: ${score}`, HEIGHT * 0.49, 32);
-      drawCenteredText(`HIGH SCORE: ${highScore}`, HEIGHT * 0.55, 28);
-      drawCenteredText("PRESS ENTER OR SPACE", HEIGHT * 0.63, 24);
+      if (deathElapsed >= DEATH_ANIMATION_TIME) {
+        context.fillStyle = "rgba(0, 0, 0, 0.6)";
+        context.fillRect(0, 0, WIDTH, HEIGHT);
+        drawCenteredText(`GAME OVER`, HEIGHT * 0.42, 42);
+        drawCenteredText(`SCORE: ${score}`, HEIGHT * 0.49, 32);
+        drawCenteredText(`HIGH SCORE: ${highScore}`, HEIGHT * 0.55, 28);
+        drawCenteredText("PRESS ENTER OR SPACE", HEIGHT * 0.63, 24);
+      }
     }
+  }
+
+  function drawDeathAnimation() {
+    const progress = deathElapsed / DEATH_ANIMATION_TIME;
+    const frame = Math.floor(deathElapsed / 0.25) % 2 === 0
+      ? images.deadAnime01
+      : images.deadAnime02;
+
+    for (const particle of deathParticles) {
+      const x = playerX + particle.x * progress;
+      const y = playerY + particle.y * progress;
+      context.globalAlpha = 1 - progress;
+      context.drawImage(frame, x - 32, y - 32, 64, 64);
+    }
+    context.globalAlpha = 1;
   }
 
   function drawCenteredText(text, y, size) {
